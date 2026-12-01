@@ -140,6 +140,7 @@
 
 					<div class="imc--botonera">
 						<button type="button" data-accio="atib-valida" data-tabula="si"><span><spring:message code="pagoExterno.botonValidarPago"/></span></button>
+						<button type="button" data-accio="atib-cancela" data-tabula="si"><span><spring:message code="pagoExterno.botonCancelarPago"/></span></button>
 					</div>
 
 				</div>

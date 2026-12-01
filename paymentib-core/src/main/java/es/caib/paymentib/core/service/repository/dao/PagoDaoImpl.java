@@ -21,6 +21,7 @@ import es.caib.paymentib.core.api.exception.FaltanDatosException;
 import es.caib.paymentib.core.api.exception.NoExisteSesionPagoException;
 import es.caib.paymentib.core.api.model.pago.DatosSesionPago;
 import es.caib.paymentib.core.api.model.pago.FiltroPago;
+import es.caib.paymentib.core.api.model.pago.MetodoPagoPasarela;
 import es.caib.paymentib.core.api.model.types.TypeFiltroFecha;
 import es.caib.paymentib.core.service.component.ConfiguracionComponent;
 import es.caib.paymentib.core.service.repository.model.JPagoE;
@@ -52,11 +53,13 @@ public class PagoDaoImpl implements PagoDao {
 	public List<DatosSesionPago> getAllByFiltro(final String filtro, final Date fechaDesde, final Date fechaHasta,
 			final TypeFiltroFecha tipoFecha, final String filtroClaveTramitacion, final String filtroTramite, final Integer filtroVersion,
 				final String filtroPasarela, final String filtroEntidad, final String filtroAplicacion, final String filtroLocATIB,
-				final String filtroMetodosPago, final String filtroIdentificador, final TypeEstadoPago filtroEstado, final Double filtroImporte,
+				final MetodoPagoPasarela filtroMetodoPago, final String filtroIdentificador,
+				final TypeEstadoPago filtroEstado, final Double filtroImporte,
 				final String filtroNIF, final String filtroNombre, final Integer filtroUnidades) {
 		return listarPagos(filtro, fechaDesde, fechaHasta, tipoFecha, filtroClaveTramitacion, filtroTramite,
 							filtroVersion, filtroPasarela, filtroEntidad, filtroAplicacion, filtroLocATIB,
-							filtroMetodosPago, filtroIdentificador, filtroEstado, filtroImporte, filtroNIF, filtroNombre, filtroUnidades);
+							filtroMetodoPago, filtroIdentificador, filtroEstado, filtroImporte,
+							filtroNIF, filtroNombre, filtroUnidades);
 	}
 
 	@Override
@@ -75,7 +78,7 @@ public class PagoDaoImpl implements PagoDao {
 	}
 
 	@Override
-	public List<String> getMetodosPago() {
+	public List<MetodoPagoPasarela> getMetodosPago() {
 		return listarMetodosPago();
 	}
 
@@ -200,7 +203,7 @@ public class PagoDaoImpl implements PagoDao {
 	private List<DatosSesionPago> listarPagos(final String filtro, final Date fechaDesde, final Date fechaHasta,
 			final TypeFiltroFecha tipoFecha, final String filtroClaveTramitacion, final String filtroTramite,
 					final Integer filtroVersion, final String filtroPasarela, final String filtroEntidad,
-					final String filtroAplicacion, final String filtroLocATIB, final String filtroMetodosPago,
+					final String filtroAplicacion, final String filtroLocATIB, final MetodoPagoPasarela filtroMetodoPago,
 					final String filtroIdentificador, final TypeEstadoPago filtroEstado, final Double filtroImporte,
 					final String filtroNIF, final String filtroNombre, final Integer filtroUnidades) {
 		final List<DatosSesionPago> listaPagos = new ArrayList<>();
@@ -311,15 +314,16 @@ public class PagoDaoImpl implements PagoDao {
 
 		}
 
-		if (StringUtils.isNotBlank(filtroMetodosPago)) {
+		if (filtroMetodoPago != null) {
 			if (sqlWhere.length() > 0) {
 				sqlWhere.append(" AND ");
 			}
 
-			if(filtroMetodosPago.equals("noInformado")) {
-				sqlWhere.append(" p.metodoPagoSeleccionado IS NULL");
+			if (filtroMetodoPago.isNoInformado()) {
+				sqlWhere.append(" (p.metodoPagoSeleccionado IS NULL OR p.metodoPagoSeleccionado = '')");
 			}else {
-				sqlWhere.append(" LOWER(p.metodoPagoSeleccionado) LIKE :filtroMetodosPago");
+				sqlWhere.append(" LOWER(p.pasarelaId) = :filtroPasarelaMetodoPago")
+						.append(" AND LOWER(p.metodoPagoSeleccionado) = :filtroMetodoPago");
 			}
 
 		}
@@ -393,7 +397,9 @@ public class PagoDaoImpl implements PagoDao {
 			}
 		}
 
-		if (StringUtils.isNotBlank(filtroPasarela) || StringUtils.isNotBlank(filtroEntidad) || StringUtils.isNotBlank(filtroAplicacion) || StringUtils.isNotBlank(filtroLocATIB) || StringUtils.isNotBlank(filtroMetodosPago)) {
+		if (StringUtils.isNotBlank(filtroPasarela) || StringUtils.isNotBlank(filtroEntidad)
+				|| StringUtils.isNotBlank(filtroAplicacion) || StringUtils.isNotBlank(filtroLocATIB)
+				|| filtroMetodoPago != null) {
 			if (StringUtils.isNotBlank(filtroPasarela)) {
 				queryCount.setParameter("filtroPasarela", "%" + filtroPasarela.toLowerCase() + "%");
 			}
@@ -406,8 +412,9 @@ public class PagoDaoImpl implements PagoDao {
 			if (StringUtils.isNotBlank(filtroLocATIB)) {
 				queryCount.setParameter("filtroLocATIB", "%" + filtroLocATIB.toLowerCase() + "%");
 			}
-			if (StringUtils.isNotBlank(filtroMetodosPago) && !filtroMetodosPago.equals("noInformado")) {
-				queryCount.setParameter("filtroMetodosPago", "%" + filtroMetodosPago.toLowerCase() + "%");
+			if (filtroMetodoPago != null && !filtroMetodoPago.isNoInformado()) {
+				queryCount.setParameter("filtroPasarelaMetodoPago", filtroMetodoPago.getPasarelaId().toLowerCase());
+				queryCount.setParameter("filtroMetodoPago", filtroMetodoPago.getMetodoPagoId().toLowerCase());
 			}
 		}
 
@@ -470,7 +477,9 @@ public class PagoDaoImpl implements PagoDao {
 			}
 		}
 
-		if (StringUtils.isNotBlank(filtroPasarela) || StringUtils.isNotBlank(filtroEntidad) || StringUtils.isNotBlank(filtroAplicacion) || StringUtils.isNotBlank(filtroLocATIB) || StringUtils.isNotBlank(filtroMetodosPago)) {
+		if (StringUtils.isNotBlank(filtroPasarela) || StringUtils.isNotBlank(filtroEntidad)
+				|| StringUtils.isNotBlank(filtroAplicacion) || StringUtils.isNotBlank(filtroLocATIB)
+				|| filtroMetodoPago != null) {
 			if (StringUtils.isNotBlank(filtroPasarela)) {
 				query.setParameter("filtroPasarela", "%" + filtroPasarela.toLowerCase() + "%");
 			}
@@ -483,8 +492,9 @@ public class PagoDaoImpl implements PagoDao {
 			if (StringUtils.isNotBlank(filtroLocATIB)) {
 				query.setParameter("filtroLocATIB", "%" + filtroLocATIB.toLowerCase() + "%");
 			}
-			if (StringUtils.isNotBlank(filtroMetodosPago) && !filtroMetodosPago.equals("noInformado")) {
-				query.setParameter("filtroMetodosPago", "%" + filtroMetodosPago.toLowerCase() + "%");
+			if (filtroMetodoPago != null && !filtroMetodoPago.isNoInformado()) {
+				query.setParameter("filtroPasarelaMetodoPago", filtroMetodoPago.getPasarelaId().toLowerCase());
+				query.setParameter("filtroMetodoPago", filtroMetodoPago.getMetodoPagoId().toLowerCase());
 			}
 		}
 
@@ -635,31 +645,20 @@ public class PagoDaoImpl implements PagoDao {
 		return listaAplicaciones;
 	}
 
-	private List<String> listarMetodosPago() {
-		final List<String> listaMetodosPago = new ArrayList<>();
-
-		final String sqlSelect = "SELECT DISTINCT(p.metodoPagoSeleccionado) FROM JPagoE p ";
-
-		final StringBuilder sqlWhere = new StringBuilder();
-
-		if (sqlWhere.length() > 0) {
-			sqlWhere.insert(0, " WHERE");
-		}
-
-		final String sqlOrder = " ORDER BY p.metodoPagoSeleccionado";
-
-		final Query query = entityManager.createQuery(sqlSelect + sqlWhere + sqlOrder);
-
-		final List<String> results = query.getResultList();
-
-		if (results != null && !results.isEmpty()) {
-			for (final String metodo : results) {
-				if(metodo != null && !metodo.isEmpty()){
-					listaMetodosPago.add(metodo);
-				}
+	@SuppressWarnings("unchecked")
+	private List<MetodoPagoPasarela> listarMetodosPago() {
+		final String jpql = "SELECT DISTINCT p.pasarelaId, p.metodoPagoSeleccionado FROM JPagoE p "
+				+ "WHERE p.pasarelaId IS NOT NULL AND p.metodoPagoSeleccionado IS NOT NULL "
+				+ "ORDER BY p.pasarelaId, p.metodoPagoSeleccionado";
+		final List<Object[]> resultados = entityManager.createQuery(jpql).getResultList();
+		final List<MetodoPagoPasarela> listaMetodosPago = new ArrayList<>();
+		for (final Object[] resultado : resultados) {
+			final String pasarelaId = (String) resultado[0];
+			final String metodoPagoId = (String) resultado[1];
+			if (StringUtils.isNotEmpty(pasarelaId) && StringUtils.isNotEmpty(metodoPagoId)) {
+				listaMetodosPago.add(new MetodoPagoPasarela(pasarelaId, metodoPagoId));
 			}
 		}
-
 		return listaMetodosPago;
 	}
 
@@ -749,6 +748,15 @@ public class PagoDaoImpl implements PagoDao {
 		final JPagoE jp = getJPagoByIdentificador(identificador);
 		if (jp != null) {
 			jp.setMetodoPagoSeleccionado(IPasarelaPagoPlugin.ENTIDAD_PAGO_EXTERNO);
+			entityManager.merge(jp);
+		}
+	}
+
+	@Override
+	public void cancelarPagoExterno(String identificador){
+		final JPagoE jp = getJPagoByIdentificador(identificador);
+		if (jp != null) {
+			jp.setMetodoPagoSeleccionado(null);
 			entityManager.merge(jp);
 		}
 	}

@@ -39,6 +39,10 @@ public class REstadoPago {
     @ApiModelProperty(value = "mensajeErrorPasarela")
     private String mensajeErrorPasarela;
 
+    /** Datos correctos: cuando adicionalmente se pide verificar datos pago. */
+    @ApiModelProperty(value = "datosCorrectos")
+    private boolean datosCorrectos = true;
+
     /**
      * Método de acceso a estado.
      *
@@ -153,4 +157,22 @@ public class REstadoPago {
         this.metodoPago = metodoPago;
     }
 
+    /**
+     * Método de acceso a datosCorrectos.
+     *
+     * @return datosCorrectos
+     */
+    public boolean isDatosCorrectos() {
+        return datosCorrectos;
+    }
+
+    /**
+     * Método para establecer datosCorrectos.
+     *
+     * @param datosCorrectos
+     *            datosCorrectos a establecer
+     */
+    public void setDatosCorrectos(boolean datosCorrectos) {
+        this.datosCorrectos = datosCorrectos;
+    }
 }

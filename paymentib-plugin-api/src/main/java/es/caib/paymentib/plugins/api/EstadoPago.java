@@ -28,6 +28,17 @@ public class EstadoPago {
     /** Mensaje error pasarela. */
     private String mensajeErrorPasarela;
 
+    /** Indica si los datos de pago coinciden con los solicitados. */
+    private boolean datosCorrectos = true;
+
+    public boolean isDatosCorrectos() {
+        return datosCorrectos;
+    }
+
+    public void setDatosCorrectos(boolean datosCorrectos) {
+        this.datosCorrectos = datosCorrectos;
+    }
+
     /**
      * Método de acceso a estado.
      *

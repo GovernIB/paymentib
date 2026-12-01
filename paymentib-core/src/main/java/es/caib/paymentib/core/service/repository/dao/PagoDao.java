@@ -6,6 +6,7 @@ import java.util.List;
 
 import es.caib.paymentib.core.api.model.pago.DatosSesionPago;
 import es.caib.paymentib.core.api.model.pago.FiltroPago;
+import es.caib.paymentib.core.api.model.pago.MetodoPagoPasarela;
 import es.caib.paymentib.core.api.model.types.TypeFiltroFecha;
 import es.caib.paymentib.plugins.api.DatosPago;
 import es.caib.paymentib.plugins.api.EstadoPago;
@@ -25,7 +26,8 @@ public interface PagoDao {
 	List<DatosSesionPago> getAllByFiltro(final String filtro, final Date fechaDesde, final Date fechaHasta,
 			final TypeFiltroFecha tipoFecha, final String filtroClaveTramitacion, final String filtroTramite, final Integer filtroVersion,
 			final String filtroPasarela, final String filtroEntidad, final String filtroAplicacion, final String filtroLocATIB,
-			final String filtroMetodosPago, final String filtroIdentificador, final TypeEstadoPago filtroEstado, final Double filtroImporte,
+			final MetodoPagoPasarela filtroMetodoPago, final String filtroIdentificador,
+			final TypeEstadoPago filtroEstado, final Double filtroImporte,
 			final String filtroNIF, final String filtroNombre, final Integer filtroUnidades);
 
 	/**
@@ -50,11 +52,11 @@ public interface PagoDao {
 	List<String> getAplicaciones();
 
 	/**
-	 * Obtiene la lista de todos los métodos de pago
+	 * Obtiene la lista de todos los métodos de pago y sus pasarelas
 	 *
-	 * @return lista de métodos de pago
+	 * @return lista de pares pasarela-método
 	 */
-	List<String> getMetodosPago();
+	List<MetodoPagoPasarela> getMetodosPago();
 
 	/**
 	 * Obtiene la lista de todos los pagos
@@ -177,5 +179,11 @@ public interface PagoDao {
 	 * @param identificador identificador pago
 	 */
     void seleccionarPagoExterno(String identificador);
+
+	/**
+	 * Desmarca que se ha seleccionado un pago externo para su verificación.
+	 * @param identificador identificador pago
+	 */
+	void cancelarPagoExterno(String identificador);
 
 }

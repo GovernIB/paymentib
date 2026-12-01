@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.RestController;
 
 import es.caib.paymentib.core.api.model.pago.DatosSesionPago;
+import es.caib.paymentib.core.api.model.pago.DatosVerificarPago;
 import es.caib.paymentib.core.api.service.PagoFrontService;
 
 import es.caib.paymentib.plugins.api.DatosPago;
@@ -20,6 +21,7 @@ import es.caib.paymentib.plugins.api.EstadoPago;
 import es.caib.paymentib.plugins.api.TypeIdioma;
 import es.caib.paymentib.rest.api.v1.RDatosInicioPago;
 import es.caib.paymentib.rest.api.v1.RDatosPago;
+import es.caib.paymentib.rest.api.v1.RDatosVerificarPago;
 import es.caib.paymentib.rest.api.v1.REstadoPago;
 import es.caib.paymentib.rest.api.v1.RFiltroPago;
 import es.caib.paymentib.rest.api.v1.RParametrosConsulta;
@@ -77,6 +79,26 @@ public class ApiRestController {
 	@RequestMapping(value = "/verificarPagoElectronico/{identificador}", method = RequestMethod.GET)
 	public REstadoPago verificarPagoElectronico(@PathVariable("identificador") final String identificador) {
 		final EstadoPago estado = service.verificarPagoElectronico(identificador);
+		return convertEstadoPago(estado);
+	}
+
+	@ApiOperation(value = "verificarPagoElectronicoConDatos", notes = "Verifica el estado y compara todos los datos del pago, sin distinguir mayúsculas ni espacios en los extremos.", response = REstadoPago.class)
+	@RequestMapping(value = "/verificarPagoElectronicoConDatos/{identificador}", method = RequestMethod.POST)
+	public REstadoPago verificarPagoElectronicoConDatos(
+			@PathVariable("identificador") final String identificador,
+			@RequestBody final RDatosVerificarPago datosVerificarPago) {
+		final DatosVerificarPago datos = new DatosVerificarPago();
+		datos.setSujetoPasivoNif(datosVerificarPago.getSujetoPasivoNif());
+		datos.setSujetoPasivoNombre(datosVerificarPago.getSujetoPasivoNombre());
+		datos.setModelo(datosVerificarPago.getModelo());
+		datos.setConcepto(datosVerificarPago.getConcepto());
+		datos.setTasaId(datosVerificarPago.getTasaId());
+		datos.setImporte(datosVerificarPago.getImporte());
+		datos.setMultiplicador(datosVerificarPago.getMultiplicador());
+		return convertEstadoPago(service.verificarPagoElectronico(identificador, datos));
+	}
+
+	private REstadoPago convertEstadoPago(final EstadoPago estado) {
 		final REstadoPago res = new REstadoPago();
 		res.setEstado(estado.getEstado().toString());
 		res.setLocalizador(estado.getLocalizador());
@@ -84,6 +106,7 @@ public class ApiRestController {
 		res.setMetodoPago(estado.getMetodoPago());
 		res.setCodigoErrorPasarela(estado.getCodigoErrorPasarela());
 		res.setMensajeErrorPasarela(estado.getMensajeErrorPasarela());
+		res.setDatosCorrectos(estado.isDatosCorrectos());
 		return res;
 	}
 

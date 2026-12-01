@@ -209,7 +209,7 @@
 							<p:outputLabel for="metodoPagoSeleccionado" value="#{msg['dialogPagos.metodoPagoSeleccionado']}" styleClass="padding-right-8"/>
 						</div>
 						<div class="ui-g-12 ui-md-4 ui-lg-2">
-							<p:inputText id="metodoPagoSeleccionado" value="#{dialogPagos.mostrarMetodoPago(dialogPagos.data.metodoPagoSeleccionado)}" styleClass="w100" readonly="true"/>
+							<p:inputText id="metodoPagoSeleccionado" value="#{dialogPagos.mostrarMetodoPago(dialogPagos.data.pasarelaId, dialogPagos.data.metodoPagoSeleccionado)}" styleClass="w100" readonly="true"/>
 						</div>
 						<div class="ui-g-12 ui-md-2 ui-lg-1">
 							<p:outputLabel for="unidades" value="#{msg['dialogPagos.unidades']}" styleClass="padding-right-8"/>

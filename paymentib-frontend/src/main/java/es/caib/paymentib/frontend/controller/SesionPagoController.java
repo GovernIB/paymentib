@@ -250,6 +250,32 @@ public final class SesionPagoController {
 	}
 
 	/**
+	 * Muestra pantalla de pago externo.
+	 *
+	 * @return Redirige a pago externo
+	 */
+	@RequestMapping(value = "/cancelarPagoExterno.html")
+	public ModelAndView cancelarPagoExterno() {
+		// Obtiene datos pago
+		final String identificador = sesionHttp.getIdentificador();
+		final DatosSesionPago dp = service.recuperarPagoElectronico(identificador);
+		// Desmarca que se ha seleccionado metodo de pago externo
+		service.cancelarPagoExterno(identificador);
+		//Si solo hay un entidad de pago (será el externo), redirige de vuelta a aplicacion indicando que no se ha pagado
+		// (si no entra en bucle de volver siempre a la misma pantalla de pago externo)
+		final List<EntidadPago> entidadesPago = service.obtenerEntidadesPagoElectronico(identificador);
+		ModelAndView res = null;
+		if (entidadesPago.size() == 1) {
+			// Redirige a aplicacion origen
+			res = new ModelAndView("redirect:" + dp.getUrlCallbackOrigen());
+		} else {
+			res = new ModelAndView("redirect:/" + URL_SELECCION_ENTIDAD_PAGO + ".html");
+		}
+		// Redirige a selección entidad pago
+		return res;
+	}
+
+	/**
 	 * Verifica pago externo a través de localizador.
 	 *
 	 *

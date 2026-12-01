@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import es.caib.paymentib.core.api.model.pago.DatosSesionPago;
+import es.caib.paymentib.core.api.model.pago.MetodoPagoPasarela;
 import es.caib.paymentib.core.api.model.types.TypeFiltroFecha;
 import es.caib.paymentib.core.api.service.PagoBackService;
 import es.caib.paymentib.core.interceptor.NegocioInterceptor;
@@ -61,10 +62,13 @@ public class PagoBackServiceImpl implements PagoBackService {
 	@NegocioInterceptor
 	public List<DatosSesionPago> listaPagos(final String filtro, final Date fechaDesde, final Date fechaHasta,
 			final TypeFiltroFecha tipoFecha, final String filtroClaveTramitacion, final String filtroTramite, final Integer filtroVersion,
-			final String filtroPasarela, final String filtroEntidad, final String filtroAplicacion, final String filtroLocATIB, final String filtroMetodosPago,
+			final String filtroPasarela, final String filtroEntidad, final String filtroAplicacion, final String filtroLocATIB,
+			final MetodoPagoPasarela filtroMetodoPago,
 			final String filtroIdentificador, final TypeEstadoPago filtroEstado, final Double filtroImporte,
 			final String filtroNIF, final String filtroNombre, final Integer filtroUnidades) {
-		return pagoDao.getAllByFiltro(filtro, fechaDesde, fechaHasta, tipoFecha, filtroClaveTramitacion, filtroTramite, filtroVersion, filtroPasarela, filtroEntidad, filtroAplicacion, filtroLocATIB, filtroMetodosPago, filtroIdentificador, filtroEstado, filtroImporte, filtroNIF, filtroNombre, filtroUnidades);
+		return pagoDao.getAllByFiltro(filtro, fechaDesde, fechaHasta, tipoFecha, filtroClaveTramitacion, filtroTramite, filtroVersion,
+				filtroPasarela, filtroEntidad, filtroAplicacion, filtroLocATIB, filtroMetodoPago,
+				filtroIdentificador, filtroEstado, filtroImporte, filtroNIF, filtroNombre, filtroUnidades);
 	}
 
 	@Override
@@ -87,7 +91,7 @@ public class PagoBackServiceImpl implements PagoBackService {
 
 	@Override
 	@NegocioInterceptor
-	public List<String> listaMetodosPago() {
+	public List<MetodoPagoPasarela> listaMetodosPago() {
 		return pagoDao.getMetodosPago();
 	}
 

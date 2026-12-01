@@ -2,6 +2,7 @@ package es.caib.paymentib.backend.controller;
 
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.HashMap;
@@ -21,6 +22,7 @@ import es.caib.paymentib.backend.model.types.TypeParametroVentana;
 import es.caib.paymentib.backend.util.UtilJSF;
 import es.caib.paymentib.core.api.exception.CargaConfiguracionException;
 import es.caib.paymentib.core.api.model.pago.DatosSesionPago;
+import es.caib.paymentib.core.api.model.pago.MetodoPagoPasarela;
 import es.caib.paymentib.core.api.model.types.TypeFiltroFecha;
 import es.caib.paymentib.core.api.model.types.TypeModoAcceso;
 import es.caib.paymentib.core.api.model.types.TypeNivelGravedad;
@@ -65,7 +67,7 @@ public class ViewPagos extends ViewControllerBase {
 	private String filtroEntidad;
 	private String filtroAplicacion;
 	private String filtroLocATIB;
-	private String filtroMetodosPago;
+	private MetodoPagoPasarela filtroMetodoPago;
 	private String filtroIdentificador;
     private TypeEstadoPago filtroEstado;
     private Double filtroImporte;
@@ -90,7 +92,8 @@ public class ViewPagos extends ViewControllerBase {
 	private List<String> listaPasarelas;
 	private List<String> listaEntidades;
 	private List<String> listaAplicaciones;
-	private List<String> listaMetodosPago;
+	private List<MetodoPagoPasarela> listaMetodosPago;
+	private static final MetodoPagoPasarela METODO_PAGO_NO_INFORMADO = MetodoPagoPasarela.noInformado();
 
 	/**
 	 * Inicializacion.
@@ -284,15 +287,12 @@ public class ViewPagos extends ViewControllerBase {
 
 	/**
 	 * Método que se encarga de mostrar el metodo de pago
+	 * @param pasarelaId Código de la pasarela
 	 * @param metodoPago Código del método de pago
 	 * @return Método de pago
 	 */
 
-	// TODO PAGOS -- NO SE PUEDE METER IDS DE PASARELAS FIJAS POR CODIGO, PQ NOS CARGAMOS LA GENERALIZACION (DEBEN IR A TRAVES DEL PLUGIN CORRESPONDIENTE)
-	// TODO PAGOS --- DEBERIA PARAMETRIZARSE POR PASARELAID + METODOPAGO
-	public String mostrarMetodoPago(String metodoPago) {
-		// TODO PAGOS -- PASAR A PARAMETRO
-		String pasarelaId = "ATIB";
+	public String mostrarMetodoPago(String pasarelaId, String metodoPago) {
 		return  UtilJSF.obtenerDescripcionMetodoPago(pagoBackService, pasarelaId, metodoPago);
 	}
 
@@ -305,7 +305,7 @@ public class ViewPagos extends ViewControllerBase {
 
 		try {
 			listaDatos = pagoBackService.listaPagos(filtro, filtroFechaDesde, filtroFechaHasta, filtroFecha, filtroClaveTramitacion, filtroTramite, filtroVersion,
-																filtroPasarela, filtroEntidad, filtroAplicacion, filtroLocATIB, filtroMetodosPago,
+																filtroPasarela, filtroEntidad, filtroAplicacion, filtroLocATIB, filtroMetodoPago,
 														filtroIdentificador, filtroEstado, filtroImporte, filtroNIF, filtroNombre, filtroUnidades);
 		} catch (final EJBException e) {
 			/*if (e.getCause() instanceof MaxNumFilasException) {
@@ -442,6 +442,11 @@ public class ViewPagos extends ViewControllerBase {
 
 	public void setFiltroPasarela(String filtroPasarela) {
 		this.filtroPasarela = filtroPasarela;
+		if (filtroMetodoPago != null && !filtroMetodoPago.isNoInformado()
+				&& filtroPasarela != null && !filtroPasarela.isEmpty()
+				&& !filtroPasarela.equalsIgnoreCase(filtroMetodoPago.getPasarelaId())) {
+			filtroMetodoPago = null;
+		}
 	}
 
 	public List<String> getListaEntidades() {
@@ -468,12 +473,16 @@ public class ViewPagos extends ViewControllerBase {
 		this.filtroAplicacion = filtroAplicacion;
 	}
 
-	public String getFiltroMetodosPago() {
-		return filtroMetodosPago;
+	public MetodoPagoPasarela getFiltroMetodoPago() {
+		return filtroMetodoPago;
 	}
 
-	public void setFiltroMetodosPago(String filtroMetodosPago) {
-		this.filtroMetodosPago = filtroMetodosPago;
+	public void setFiltroMetodoPago(MetodoPagoPasarela filtroMetodoPago) {
+		this.filtroMetodoPago = filtroMetodoPago;
+	}
+
+	public MetodoPagoPasarela getMetodoPagoNoInformado() {
+		return METODO_PAGO_NO_INFORMADO;
 	}
 
 	public List<String> getListaPasarelas() {
@@ -492,11 +501,20 @@ public class ViewPagos extends ViewControllerBase {
 		this.listaAplicaciones = listaAplicaciones;
 	}
 
-	public List<String> getListaMetodosPago() {
-		return listaMetodosPago;
+	public List<MetodoPagoPasarela> getListaMetodosPago() {
+		if (listaMetodosPago == null || filtroPasarela == null || filtroPasarela.isEmpty()) {
+			return listaMetodosPago;
+		}
+		final List<MetodoPagoPasarela> metodosPagoFiltrados = new ArrayList<>();
+		for (final MetodoPagoPasarela metodoPago : listaMetodosPago) {
+			if (filtroPasarela.equalsIgnoreCase(metodoPago.getPasarelaId())) {
+				metodosPagoFiltrados.add(metodoPago);
+			}
+		}
+		return metodosPagoFiltrados;
 	}
 
-	public void setListaMetodosPago(List<String> listaMetodosPago) {
+	public void setListaMetodosPago(List<MetodoPagoPasarela> listaMetodosPago) {
 		this.listaMetodosPago = listaMetodosPago;
 	}
 

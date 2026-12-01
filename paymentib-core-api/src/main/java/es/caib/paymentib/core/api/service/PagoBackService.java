@@ -4,6 +4,7 @@ import java.util.Date;
 import java.util.List;
 
 import es.caib.paymentib.core.api.model.pago.DatosSesionPago;
+import es.caib.paymentib.core.api.model.pago.MetodoPagoPasarela;
 import es.caib.paymentib.core.api.model.types.TypeFiltroFecha;
 import es.caib.paymentib.plugins.api.EntidadPago;
 import es.caib.paymentib.plugins.api.TypeIdioma;
@@ -49,7 +50,8 @@ public interface PagoBackService {
 	 */
 	List<DatosSesionPago> listaPagos(final String filtro, final Date fechaDesde, final Date fechaHasta,
 			final TypeFiltroFecha tipoFecha, final String filtroClaveTramitacion, final String filtroTramite, final Integer filtroVersion,
-			final String filtroPasarela, final String filtroEntidad, final String filtroAplicacion, final String filtroLocATIB, final String filtroMetodosPago,
+			final String filtroPasarela, final String filtroEntidad, final String filtroAplicacion, final String filtroLocATIB,
+			final MetodoPagoPasarela filtroMetodoPago,
 			final String filtroIdentificador, final TypeEstadoPago filtroEstado, final Double filtroImporte,
 			final String filtroNIF, final String filtroNombre, final Integer filtroUnidades);
 
@@ -75,11 +77,11 @@ public interface PagoBackService {
 	List<String> listaAplicaciones();
 
 	/**
-	 * Lista métodos de pago.
+	 * Lista métodos de pago junto con su pasarela.
 	 *
-	 * @return lista de métodos de pago
+	 * @return lista de pares pasarela-método
 	 */
-	List<String> listaMetodosPago();
+	List<MetodoPagoPasarela> listaMetodosPago();
 
 	/**
 	 * Recupera datos sesión pago por Codigo.

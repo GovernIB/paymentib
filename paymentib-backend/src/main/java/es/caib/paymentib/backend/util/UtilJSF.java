@@ -629,9 +629,11 @@ public final class UtilJSF {
 		// Recuperamos entidades de pago de la pasarela
 		List<EntidadPago> entidades = pagoBackService.obtenerEntidadesPagoPasarela(pasarelaId, UtilJSF.getIdioma());
 		// Buscamos la asociada al metodoPago
-		for (EntidadPago entidad : entidades) {
-			if (entidad.getCodigo().equals(metodoPago)) {
-				return entidad.getTitulo();
+		if (entidades != null) {
+			for (EntidadPago entidad : entidades) {
+				if (entidad != null && metodoPago.equals(entidad.getCodigo())) {
+					return entidad.getTitulo();
+				}
 			}
 		}
 		// Si no la encontramos, intentamos recuperar la descripción desde properties

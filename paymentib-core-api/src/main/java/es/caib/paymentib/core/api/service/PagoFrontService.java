@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 import es.caib.paymentib.core.api.model.pago.DatosSesionPago;
+import es.caib.paymentib.core.api.model.pago.DatosVerificarPago;
 import es.caib.paymentib.core.api.model.pago.FiltroPago;
 import es.caib.paymentib.plugins.api.TypeValidacionPagoExterno;
 import es.caib.paymentib.plugins.api.DatosPago;
@@ -97,6 +98,16 @@ public interface PagoFrontService {
 	EstadoPago verificarPagoElectronico(String identificador);
 
 	/**
+	 * Verifica el estado y, si se proporcionan, todos los datos del pago.
+	 * Los textos se comparan sin distinguir mayúsculas ni espacios en los extremos.
+	 *
+	 * @param identificador identificador pago
+	 * @param datosVerificarPago datos a comparar, o null para no compararlos
+	 * @return estado y resultado de la comparación; datosCorrectos es true si no se proporcionan datos
+	 */
+	EstadoPago verificarPagoElectronico(String identificador, DatosVerificarPago datosVerificarPago);
+
+	/**
 	 * Obtiene justificante pago electrónico.
 	 *
 	 * @param identificador identificador
@@ -150,6 +161,8 @@ public interface PagoFrontService {
 	 */
 	void establecerMensajeErrorNoControlado(String identificador, String mensajeError);
 
+
+	void cancelarPagoExterno(String identificador);
 
 	/**
 	 * Verifica pago externo.

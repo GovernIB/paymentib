@@ -25,13 +25,13 @@ public class MockPlugin implements IPasarelaPagoPlugin {
 
 	@Override
 	public List<EntidadPago> obtenerEntidadesPagoElectronico(TypeIdioma idioma) {
-		return recuperarListaEntidadesPago();
+		return recuperarListaEntidadesPago(null);
 	}
 
 	@Override
 	public List<EntidadPago> obtenerEntidadesPagoElectronico(final TypeIdioma idioma, final String metodosPago) throws PasarelaPagoException {
 		// Para Mock no realizamos ningún filtro
-		return recuperarListaEntidadesPago();
+		return recuperarListaEntidadesPago(metodosPago);
 	}
 
 	@Override
@@ -145,8 +145,14 @@ public class MockPlugin implements IPasarelaPagoPlugin {
 	 * Recupera la lista de entidades de pago mock.
 	 * @return Lista de entidades de pago mock
 	 */
-	private List<EntidadPago> recuperarListaEntidadesPago() {
-		final List<EntidadPago> res = new ArrayList<>();
+	private List<EntidadPago> recuperarListaEntidadesPago(String metodosPago) {
+
+		List<String> metodosPagoList = null;
+		if (metodosPago != null) {
+			metodosPagoList = Arrays.asList(metodosPago.split(";"));
+		}
+
+		final List<EntidadPago> entidadPagoList = new ArrayList<>();
 		EntidadPago ep;
 		// Pagado
 		ep = new EntidadPago();
@@ -154,30 +160,42 @@ public class MockPlugin implements IPasarelaPagoPlugin {
 		ep.setTitulo("MOCK - Pagado");
 		ep.setDescripcion("MOCK - Pagado");
 		ep.setLogo("/paymentibfront/imgs/mock.png");
-		res.add(ep);
+		entidadPagoList.add(ep);
 		// No pagado
 		ep = new EntidadPago();
 		ep.setCodigo("MKN");
 		ep.setTitulo("MOCK - No pagado");
 		ep.setDescripcion("MOCK - No pagado");
 		ep.setLogo("/paymentibfront/imgs/mock.png");
-		res.add(ep);
+		entidadPagoList.add(ep);
 		// Desconocido
 		ep = new EntidadPago();
 		ep.setCodigo("MKX");
 		ep.setTitulo("MOCK - Desconocido");
 		ep.setDescripcion("MOCK - Desconocido");
 		ep.setLogo("/paymentibfront/imgs/mock.png");
-		res.add(ep);
+		entidadPagoList.add(ep);
 		// Externo
 		ep = new EntidadPago();
 		ep.setCodigo(IPasarelaPagoPlugin.ENTIDAD_PAGO_EXTERNO);
 		ep.setTitulo("EXTERNO");
 		ep.setDescripcion("EXTERNO");
 		ep.setLogo("/paymentibfront/imgs/mock.png");
-		res.add(ep);
+		entidadPagoList.add(ep);
 
-		return res;
+		final List<EntidadPago> entidadPagoListFiltered;
+		if (metodosPagoList != null) {
+			entidadPagoListFiltered = new ArrayList<>();
+			for (EntidadPago entidadPago : entidadPagoList) {
+				if (metodosPagoList.contains(entidadPago.getCodigo())) {
+					entidadPagoListFiltered.add(entidadPago);
+				}
+			}
+		} else {
+			entidadPagoListFiltered = entidadPagoList;
+		}
+
+		return entidadPagoListFiltered;
 	}
 
 }

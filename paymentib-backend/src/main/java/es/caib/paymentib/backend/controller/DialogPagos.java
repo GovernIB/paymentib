@@ -112,14 +112,11 @@ public class DialogPagos extends DialogControllerBase {
 
 	/**
 	 * Método que se encarga de mostrar el metodo de pago
+	 * @param pasarelaId Código de la pasarela
 	 * @param metodoPago Código del método de pago
 	 * @return Método de pago
 	 */
-	// TODO PAGOS --- NO SE PUEDE METER IDS DE PASARELAS FIJAS POR CODIGO, PQ NOS CARGAMOS LA GENERALIZACION (DEBEN IR A TRAVES DEL PLUGIN CORRESPONDIENTE)
-	// TODO PAGOS --- DEBERIA PARAMETRIZARSE POR PASARELAID + METODOPAGO
-	public String mostrarMetodoPago(String metodoPago) {
-		// TODO PAGOS -- PASAR A PARAMETRO
-		String pasarelaId = "ATIB";
+	public String mostrarMetodoPago(String pasarelaId, String metodoPago) {
 		return  UtilJSF.obtenerDescripcionMetodoPago(pagoBackService, pasarelaId, metodoPago);
 	}
 

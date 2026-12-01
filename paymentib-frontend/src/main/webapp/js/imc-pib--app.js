@@ -31,7 +31,12 @@ function appPaymentIB() {
 
             appMissatge({ tipus: "execucio", estat: "executant", titol: txt_verificaEnviantTitol, alMostrar: function() { validant({ localitzador: localitzador_.value.trim(), data: data_.value.trim() }); } });
         
-        }
+        }, cancela = function() {
+
+            document
+                .location = "cancelarPagoExterno.html" ;
+
+    }
         ,validant = function(pagament_dades) {
 
             const
@@ -115,6 +120,9 @@ function appPaymentIB() {
 
             EventManager
                 .on(imc_body, 'click.appPaymentIB', 'button[data-accio=atib-valida]', valida);
+
+        EventManager
+            .on(imc_body, 'click.appPaymentIB', 'button[data-accio=atib-cancela]', cancela);
 
             EventManager
                 .on(imc_body, 'click.appPaymentIB', 'button[data-accio=entitat-inicia]', entitat);

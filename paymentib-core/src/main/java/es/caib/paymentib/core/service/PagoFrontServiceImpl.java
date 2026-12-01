@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 import es.caib.paymentib.plugins.api.TypeValidacionPagoExterno;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,6 +20,7 @@ import es.caib.paymentib.core.api.exception.NoExisteSesionPagoException;
 import es.caib.paymentib.core.api.exception.ObtenerEntidadesException;
 import es.caib.paymentib.core.api.exception.TokenSesionPagoException;
 import es.caib.paymentib.core.api.model.pago.DatosSesionPago;
+import es.caib.paymentib.core.api.model.pago.DatosVerificarPago;
 import es.caib.paymentib.core.api.model.pago.FiltroPago;
 import es.caib.paymentib.core.api.service.PagoFrontService;
 import es.caib.paymentib.core.api.util.GeneradorId;
@@ -148,14 +150,18 @@ public final class PagoFrontServiceImpl implements PagoFrontService {
 	@Override
 	public EstadoPago verificarRetornoPagoElectronico(final String identificador,
 			final Map<String, String[]> parametrosRetorno) {
-		final EstadoPago res = verificarPagoImpl(identificador, true, parametrosRetorno);
+		final EstadoPago res = verificarPagoImpl(identificador, true, parametrosRetorno, null);
 		return res;
 	}
 
 	@Override
 	public EstadoPago verificarPagoElectronico(final String identificador) {
-		final EstadoPago res = verificarPagoImpl(identificador, false, null);
-		return res;
+		return verificarPagoElectronico(identificador, null);
+	}
+
+	@Override
+	public EstadoPago verificarPagoElectronico(final String identificador, final DatosVerificarPago datosVerificarPago) {
+		return verificarPagoImpl(identificador, false, null, datosVerificarPago);
 	}
 
 	@Override
@@ -229,6 +235,76 @@ public final class PagoFrontServiceImpl implements PagoFrontService {
 		return config.obtenerPropiedadConfiguracion("frontal.url");
 	}
 
+	@Override
+	public List<DatosSesionPago> obtenerPagos(FiltroPago filtro, Date fechaDesde, Date fechaHasta, Long numPag,
+											  Long maxNumElem) {
+		return dao.getAllByFiltro(filtro, fechaDesde, fechaHasta, numPag, maxNumElem);
+	}
+
+	@Override
+	public void establecerMensajeErrorNoControlado(String identificador, String mensajeError) {
+		dao.actualizarMensajeError(identificador, mensajeError);
+	}
+
+	@Override
+	public void seleccionarPagoExterno(String identificador) {
+		// Recuperamos sesion pago
+		final DatosSesionPago dp = recuperarSesionPagoByIdentificador(identificador);
+		if (dp.getEstado() != TypeEstadoPago.NO_INICIADO) {
+			throw new EstadoSesionPagoException(identificador, "El estado debe ser no iniciado");
+		}
+		// Marcamos pago externo como metodo de pago seleccionado
+		dao.seleccionarPagoExterno(identificador);
+	}
+
+	@Override
+	public void cancelarPagoExterno(String identificador) {
+		// Recuperamos sesion pago
+		final DatosSesionPago dp = recuperarSesionPagoByIdentificador(identificador);
+		// Verificamos que pago no se ha iniciado
+		if (dp.getEstado() != TypeEstadoPago.NO_INICIADO) {
+			throw new EstadoSesionPagoException(identificador, "El estado debe ser no iniciado");
+		}
+		// Verificamos que pago externo es el metodo de pago seleccionado
+		if (!StringUtils.equals(dp.getMetodoPagoSeleccionado(), IPasarelaPagoPlugin.ENTIDAD_PAGO_EXTERNO)) {
+			throw new EstadoSesionPagoException(identificador, "No se puede cancelar pago externo porque el metodo de pago es " + dp.getMetodoPagoSeleccionado());
+		}
+		// Cancelamos pago externo
+		dao.cancelarPagoExterno(identificador);
+	}
+
+	@Override
+	public TypeValidacionPagoExterno verificarPagoExterno(String identificador, String localizador, Date fecha) {
+		// Resultado
+		TypeValidacionPagoExterno resultado;
+		// Recuperamos sesion pago
+		final DatosSesionPago dp = recuperarSesionPagoByIdentificador(identificador);
+		// Debe estar en estado no iniciado ya que no se ha iniciado pago contra pasarela
+		if (dp.getEstado() != TypeEstadoPago.NO_INICIADO){
+			throw new EstadoSesionPagoException(identificador, "El estado debe ser no iniciado para verificar pago externo");
+		}
+		// Validamos que no hay un pago registrado con ese localizador
+		if (dao.getByLocalizador(localizador) != null) {
+			resultado = TypeValidacionPagoExterno.LOCALIZADOR_DUPLICADO;
+		} else {
+			try {
+				// Realizamos verificación con la pasarela
+				final IPasarelaPagoPlugin plgPago = crearPlugin(dp.getPasarelaId());
+				resultado = plgPago.verificarPagoExterno(dp.getDatosPago(), localizador, fecha);
+				// Actualizamos resultado
+				if (resultado == TypeValidacionPagoExterno.VERIFICADO) {
+					// Actualizamos estado a pagado
+					dao.verificadoPagoExterno(identificador, localizador, fecha);
+				}
+			} catch (PasarelaPagoException e) {
+				resultado = TypeValidacionPagoExterno.NO_VERIFICADO;
+				log.debug("Error al verificar pago externo para identificador " + identificador + ": " + e.getMessage());
+			}
+		}
+		// Retornamos resultado
+		return resultado;
+	}
+
 	// --------------------------------------------------------
 	// Funciones privadas
 	// --------------------------------------------------------
@@ -261,11 +337,12 @@ public final class PagoFrontServiceImpl implements PagoFrontService {
 	}
 
 	private EstadoPago verificarPagoImpl(final String identificador, final boolean retornoPago,
-			final Map<String, String[]> parametrosRetorno) {
+			final Map<String, String[]> parametrosRetorno, final DatosVerificarPago datosVerificarPago) {
 		EstadoPago res = null;
 		// Recuperamos sesion pago
 		final DatosSesionPago dp = recuperarSesionPagoByIdentificador(identificador);
-
+		// Si se han pasado datos de verificación, comprobamos que coinciden con los almacenados
+		final boolean datosCorrectos = coincidenDatosPago(dp.getDatosPago(), datosVerificarPago);
 		// Verificamos contra pasarela
 		if (dp.getEstado() != TypeEstadoPago.NO_INICIADO && dp.getEstado() != TypeEstadoPago.PAGADO) {
 			// Verificamos estado contra la pasarela
@@ -301,55 +378,29 @@ public final class PagoFrontServiceImpl implements PagoFrontService {
 			res.setMensajeErrorPasarela(dp.getMensajeErrorPasarela());
 		}
 
+		// Verificacion de datos de verificacion de pago
+		res.setDatosCorrectos(datosCorrectos);
+
 		return res;
 	}
 
-	@Override
-	public List<DatosSesionPago> obtenerPagos(FiltroPago filtro, Date fechaDesde, Date fechaHasta, Long numPag,
-			Long maxNumElem) {
-		return dao.getAllByFiltro(filtro, fechaDesde, fechaHasta, numPag, maxNumElem);
+	private boolean coincidenDatosPago(final DatosPago almacenados, final DatosVerificarPago solicitados) {
+		return solicitados == null ||
+				(
+						coincidenTextos(almacenados.getSujetoPasivoNif(), solicitados.getSujetoPasivoNif())
+						&& coincidenTextos(almacenados.getSujetoPasivoNombre(), solicitados.getSujetoPasivoNombre())
+						&& coincidenTextos(almacenados.getModelo(), solicitados.getModelo())
+						&& coincidenTextos(almacenados.getConcepto(), solicitados.getConcepto())
+						&& coincidenTextos(almacenados.getTasaId(), solicitados.getTasaId())
+						&& almacenados.getImporte() == solicitados.getImporte()
+						&& almacenados.getMultiplicador() == solicitados.getMultiplicador()
+				);
 	}
 
-	@Override
-	public void establecerMensajeErrorNoControlado(String identificador, String mensajeError) {
-		dao.actualizarMensajeError(identificador, mensajeError);
+	private boolean coincidenTextos(final String almacenado, final String solicitado) {
+		return StringUtils.equalsIgnoreCase(StringUtils.trim(almacenado), StringUtils.trim(solicitado));
 	}
 
-	@Override
-	public void seleccionarPagoExterno(String identificador) {
-		dao.seleccionarPagoExterno(identificador);
-	}
 
-	@Override
-	public TypeValidacionPagoExterno verificarPagoExterno(String identificador, String localizador, Date fecha) {
-		// Resultado
-		TypeValidacionPagoExterno resultado;
-		// Recuperamos sesion pago
-		final DatosSesionPago dp = recuperarSesionPagoByIdentificador(identificador);
-		// Debe estar en estado no iniciado ya que no se ha iniciado pago contra pasarela
-		if (dp.getEstado() != TypeEstadoPago.NO_INICIADO){
-			throw new EstadoSesionPagoException(identificador, "El estado debe ser no iniciado para verificar pago externo");
-		}
-		// Validamos que no hay un pago registrado con ese localizador
-		if (dao.getByLocalizador(localizador) != null) {
-			resultado = TypeValidacionPagoExterno.LOCALIZADOR_DUPLICADO;
-		} else {
-			try {
-				// Realizamos verificación con la pasarela
-				final IPasarelaPagoPlugin plgPago = crearPlugin(dp.getPasarelaId());
-				resultado = plgPago.verificarPagoExterno(dp.getDatosPago(), localizador, fecha);
-				// Actualizamos resultado
-				if (resultado == TypeValidacionPagoExterno.VERIFICADO) {
-					// Actualizamos estado a pagado
-					dao.verificadoPagoExterno(identificador, localizador, fecha);
-				}
-			} catch (PasarelaPagoException e) {
-				resultado = TypeValidacionPagoExterno.NO_VERIFICADO;
-				log.debug("Error al verificar pago externo para identificador " + identificador + ": " + e.getMessage());
-			}
-		}
-		// Retornamos resultado
-		return resultado;
-	}
 
 }

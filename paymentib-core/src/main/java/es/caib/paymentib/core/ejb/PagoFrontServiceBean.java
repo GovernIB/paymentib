@@ -17,6 +17,7 @@ import org.springframework.ejb.interceptor.SpringBeanAutowiringInterceptor;
 
 import es.caib.paymentib.core.api.model.comun.ConstantesRolesAcceso;
 import es.caib.paymentib.core.api.model.pago.DatosSesionPago;
+import es.caib.paymentib.core.api.model.pago.DatosVerificarPago;
 import es.caib.paymentib.core.api.model.pago.FiltroPago;
 import es.caib.paymentib.core.api.service.PagoFrontService;
 import es.caib.paymentib.plugins.api.DatosPago;
@@ -90,6 +91,12 @@ public class PagoFrontServiceBean implements PagoFrontService {
 	}
 
 	@Override
+	@PermitAll
+	public EstadoPago verificarPagoElectronico(final String identificador, final DatosVerificarPago datosVerificarPago) {
+		return service.verificarPagoElectronico(identificador, datosVerificarPago);
+	}
+
+	@Override
 	@RolesAllowed({ ConstantesRolesAcceso.API })
 	public byte[] obtenerJustificantePagoElectronico(final String identificador) {
 		return service.obtenerJustificantePagoElectronico(identificador);
@@ -137,4 +144,11 @@ public class PagoFrontServiceBean implements PagoFrontService {
 		service.seleccionarPagoExterno(identificador);
 	}
 
+	@Override
+	@PermitAll
+	public void cancelarPagoExterno(String identificador) {
+		service.cancelarPagoExterno(identificador);
+	}
+
 }
+
